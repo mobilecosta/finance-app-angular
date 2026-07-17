@@ -8,6 +8,11 @@ import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
+import financeRouter from "../routes/finance";
+import authRouter from "../routes/auth";
+import "express-async-errors";
+import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
+import type { CreateExpressContextOptions as ExpressContextOptions } from "@trpc/server/adapters/express";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -36,6 +41,19 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   registerStorageProxy(app);
   registerOAuthRoutes(app);
+  // Auth routes (no context middleware needed)
+  app.use("/api", authRouter);
+  // Finance REST API with context middleware
+  app.use("/api", async (req, res, next) => {
+    const ctx = await createContext({
+      req,
+      res,
+      info: { path: "", type: "unknown" },
+    } as any);
+    (req as any).ctx = ctx;
+    next();
+  });
+  app.use("/api", financeRouter);
   // tRPC API
   app.use(
     "/api/trpc",

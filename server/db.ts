@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { and, eq, gte, lte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, accounts, categories, transactions, InsertAccount, InsertCategory, InsertTransaction } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -89,4 +89,124 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+/**
+ * Account queries
+ */
+export async function getUserAccounts(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(accounts).where(eq(accounts.userId, userId));
+}
+
+export async function createAccount(data: InsertAccount) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.insert(accounts).values(data);
+  return result;
+}
+
+export async function updateAccount(id: number, data: Partial<InsertAccount>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.update(accounts).set(data).where(eq(accounts.id, id));
+}
+
+/**
+ * Category queries
+ */
+export async function getUserCategories(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(categories).where(eq(categories.userId, userId));
+}
+
+export async function createCategory(data: InsertCategory) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.insert(categories).values(data);
+}
+
+export async function updateCategory(id: number, data: Partial<InsertCategory>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.update(categories).set(data).where(eq(categories.id, id));
+}
+
+/**
+ * Transaction queries
+ */
+export async function getUserTransactions(userId: number, filters?: { startDate?: Date; endDate?: Date; categoryId?: number; accountId?: number; type?: string }) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const conditions = [eq(transactions.userId, userId)];
+  
+  if (filters?.startDate) {
+    conditions.push(gte(transactions.date, filters.startDate));
+  }
+  if (filters?.endDate) {
+    conditions.push(lte(transactions.date, filters.endDate));
+  }
+  if (filters?.categoryId) {
+    conditions.push(eq(transactions.categoryId, filters.categoryId));
+  }
+  if (filters?.accountId) {
+    conditions.push(eq(transactions.accountId, filters.accountId));
+  }
+  if (filters?.type) {
+    conditions.push(eq(transactions.type, filters.type as any));
+  }
+  
+  return db.select().from(transactions).where(and(...conditions));
+}
+
+export async function createTransaction(data: InsertTransaction) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.insert(transactions).values(data);
+}
+
+export async function updateTransaction(id: number, data: Partial<InsertTransaction>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.update(transactions).set(data).where(eq(transactions.id, id));
+}
+
+export async function deleteTransaction(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  return db.delete(transactions).where(eq(transactions.id, id));
+}
+
+/**
+ * Dashboard calculations
+ */
+export async function getDashboardMetrics(userId: number, startDate: Date, endDate: Date) {
+  const db = await getDb();
+  if (!db) return { totalIncome: 0, totalExpense: 0, balance: 0 };
+  
+  const userTransactions = await db
+    .select()
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.userId, userId),
+        gte(transactions.date, startDate),
+        lte(transactions.date, endDate)
+      )
+    );
+  
+  const totalIncome = userTransactions
+    .filter(t => t.type === 'income')
+    .reduce((sum, t) => sum + parseFloat(t.amount.toString()), 0);
+  
+  const totalExpense = userTransactions
+    .filter(t => t.type === 'expense')
+    .reduce((sum, t) => sum + parseFloat(t.amount.toString()), 0);
+  
+  return {
+    totalIncome,
+    totalExpense,
+    balance: totalIncome - totalExpense,
+  };
+}
