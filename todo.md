@@ -27,8 +27,8 @@
 - [x] Proteção de rotas autenticadas
 
 ## Frontend - Páginas
-- [ ] Dashboard com cards de resumo (saldo, receitas, despesas)
-- [ ] Gráficos no dashboard (linha, barra, pizza)
+- [x] Dashboard com cards de resumo (saldo, receitas, despesas)
+- [x] Gráficos no dashboard (linha, barra, pizza)
 - [ ] Página de transações (listagem, filtros, busca)
 - [ ] Modal/formulário de nova transação
 - [ ] Página de categorias (CRUD)
