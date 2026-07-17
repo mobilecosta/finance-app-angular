@@ -129,6 +129,13 @@ export async function getSession(): Promise<AuthResponse> {
       };
     }
 
+    if (!data.session) {
+      return {
+        success: false,
+        error: "Auth session missing",
+      };
+    }
+
     return {
       success: true,
       data: data.session,
@@ -149,9 +156,23 @@ export async function getCurrentUser(): Promise<AuthResponse> {
     const { data, error } = await supabase.auth.getUser();
 
     if (error) {
+      // Auth session missing is not an error, just means user is not logged in
+      if (error.message?.includes("session")) {
+        return {
+          success: false,
+          error: "Auth session missing",
+        };
+      }
       return {
         success: false,
         error: error.message,
+      };
+    }
+
+    if (!data.user) {
+      return {
+        success: false,
+        error: "Auth session missing",
       };
     }
 

@@ -31,7 +31,14 @@ export function useFinanceApi() {
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || "API request failed");
+        const errorMessage = errorData.error || "API request failed";
+        
+        // Don't log auth session missing errors as they're expected on initial load
+        if (!errorMessage.includes("Auth session missing")) {
+          console.error("API Error:", errorMessage);
+        }
+        
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
@@ -39,7 +46,12 @@ export function useFinanceApi() {
     } catch (err: any) {
       const errorMessage = err.message || "An error occurred";
       setError(errorMessage);
-      console.error("API Error:", errorMessage);
+      
+      // Don't log auth session missing errors as they're expected on initial load
+      if (!errorMessage.includes("Auth session missing")) {
+        console.error("API Error:", errorMessage);
+      }
+      
       return null;
     } finally {
       setLoading(false);
@@ -49,156 +61,294 @@ export function useFinanceApi() {
   // ============ AUTHENTICATION ============
 
   const signup = useCallback(
-    (email: string, password: string, fullName?: string) =>
-      request("/auth/signup", {
-        method: "POST",
-        body: { email, password, fullName },
-      }),
+    async (email: string, password: string, fullName?: string) => {
+      try {
+        return await request("/auth/signup", {
+          method: "POST",
+          body: { email, password, fullName },
+        });
+      } catch (err) {
+        console.error("Sign up error:", err);
+        throw err;
+      }
+    },
     [request]
   );
 
   const signin = useCallback(
-    (email: string, password: string) =>
-      request("/auth/signin", {
-        method: "POST",
-        body: { email, password },
-      }),
+    async (email: string, password: string) => {
+      try {
+        return await request("/auth/signin", {
+          method: "POST",
+          body: { email, password },
+        });
+      } catch (err) {
+        console.error("Sign in error:", err);
+        throw err;
+      }
+    },
     [request]
   );
 
   const signout = useCallback(
-    () =>
-      request("/auth/signout", {
-        method: "POST",
-      }),
+    async () => {
+      try {
+        return await request("/auth/signout", {
+          method: "POST",
+        });
+      } catch (err) {
+        console.error("Sign out error:", err);
+        throw err;
+      }
+    },
     [request]
   );
 
-  const getSession = useCallback(() => request("/auth/session"), [request]);
+  const getSession = useCallback(() => {
+    // Don't log errors for getSession as missing session is expected
+    return request("/auth/session").catch(() => null);
+  }, [request]);
 
-  const getCurrentUser = useCallback(() => request("/auth/user"), [request]);
+  const getCurrentUser = useCallback(() => {
+    // Don't log errors for getCurrentUser as missing session is expected
+    return request("/auth/user").catch(() => null);
+  }, [request]);
 
   const resetPassword = useCallback(
-    (email: string) =>
-      request("/auth/reset-password", {
-        method: "POST",
-        body: { email },
-      }),
+    async (email: string) => {
+      try {
+        return await request("/auth/reset-password", {
+          method: "POST",
+          body: { email },
+        });
+      } catch (err) {
+        console.error("Reset password error:", err);
+        throw err;
+      }
+    },
     [request]
   );
 
   const updatePassword = useCallback(
-    (newPassword: string) =>
-      request("/auth/update-password", {
-        method: "POST",
-        body: { newPassword },
-      }),
+    async (newPassword: string) => {
+      try {
+        return await request("/auth/update-password", {
+          method: "POST",
+          body: { newPassword },
+        });
+      } catch (err) {
+        console.error("Update password error:", err);
+        throw err;
+      }
+    },
     [request]
   );
 
   const updateProfile = useCallback(
-    (email?: string, fullName?: string) =>
-      request("/auth/profile", {
-        method: "PUT",
-        body: { email, fullName },
-      }),
+    async (email?: string, fullName?: string) => {
+      try {
+        return await request("/auth/profile", {
+          method: "PUT",
+          body: { email, fullName },
+        });
+      } catch (err) {
+        console.error("Update profile error:", err);
+        throw err;
+      }
+    },
     [request]
   );
 
   // ============ ACCOUNTS ============
 
-  const getAccounts = useCallback(() => request("/accounts"), [request]);
+  const getAccounts = useCallback(async () => {
+    try {
+      return await request("/accounts");
+    } catch (err) {
+      console.error("Get accounts error:", err);
+      return [];
+    }
+  }, [request]);
 
   const createAccount = useCallback(
-    (data: any) => request("/accounts", { method: "POST", body: data }),
+    async (data: any) => {
+      try {
+        return await request("/accounts", { method: "POST", body: data });
+      } catch (err) {
+        console.error("Create account error:", err);
+        throw err;
+      }
+    },
     [request]
   );
 
   const updateAccount = useCallback(
-    (id: string, data: any) =>
-      request(`/accounts/${id}`, { method: "PUT", body: data }),
+    async (id: string, data: any) => {
+      try {
+        return await request(`/accounts/${id}`, { method: "PUT", body: data });
+      } catch (err) {
+        console.error("Update account error:", err);
+        throw err;
+      }
+    },
     [request]
   );
 
   const deleteAccount = useCallback(
-    (id: string) => request(`/accounts/${id}`, { method: "DELETE" }),
+    async (id: string) => {
+      try {
+        return await request(`/accounts/${id}`, { method: "DELETE" });
+      } catch (err) {
+        console.error("Delete account error:", err);
+        throw err;
+      }
+    },
     [request]
   );
 
   // ============ CATEGORIES ============
 
-  const getCategories = useCallback(() => request("/categories"), [request]);
+  const getCategories = useCallback(async () => {
+    try {
+      return await request("/categories");
+    } catch (err) {
+      console.error("Get categories error:", err);
+      return [];
+    }
+  }, [request]);
 
   const createCategory = useCallback(
-    (data: any) => request("/categories", { method: "POST", body: data }),
+    async (data: any) => {
+      try {
+        return await request("/categories", { method: "POST", body: data });
+      } catch (err) {
+        console.error("Create category error:", err);
+        throw err;
+      }
+    },
     [request]
   );
 
   const updateCategory = useCallback(
-    (id: string, data: any) =>
-      request(`/categories/${id}`, { method: "PUT", body: data }),
+    async (id: string, data: any) => {
+      try {
+        return await request(`/categories/${id}`, { method: "PUT", body: data });
+      } catch (err) {
+        console.error("Update category error:", err);
+        throw err;
+      }
+    },
     [request]
   );
 
   const deleteCategory = useCallback(
-    (id: string) => request(`/categories/${id}`, { method: "DELETE" }),
+    async (id: string) => {
+      try {
+        return await request(`/categories/${id}`, { method: "DELETE" });
+      } catch (err) {
+        console.error("Delete category error:", err);
+        throw err;
+      }
+    },
     [request]
   );
 
   // ============ TRANSACTIONS ============
 
   const getTransactions = useCallback(
-    (filters?: any) => {
-      const params = new URLSearchParams();
-      if (filters?.startDate) params.append("startDate", filters.startDate);
-      if (filters?.endDate) params.append("endDate", filters.endDate);
-      if (filters?.categoryId) params.append("categoryId", filters.categoryId);
-      if (filters?.accountId) params.append("accountId", filters.accountId);
-      if (filters?.type) params.append("type", filters.type);
-      if (filters?.status) params.append("status", filters.status);
-      const queryString = params.toString();
-      return request(`/transactions${queryString ? `?${queryString}` : ""}`);
+    async (filters?: any) => {
+      try {
+        const params = new URLSearchParams();
+        if (filters?.startDate) params.append("startDate", filters.startDate);
+        if (filters?.endDate) params.append("endDate", filters.endDate);
+        if (filters?.categoryId) params.append("categoryId", filters.categoryId);
+        if (filters?.accountId) params.append("accountId", filters.accountId);
+        if (filters?.type) params.append("type", filters.type);
+        if (filters?.status) params.append("status", filters.status);
+        const queryString = params.toString();
+        return await request(`/transactions${queryString ? `?${queryString}` : ""}`);
+      } catch (err) {
+        console.error("Get transactions error:", err);
+        return [];
+      }
     },
     [request]
   );
 
   const createTransaction = useCallback(
-    (data: any) => request("/transactions", { method: "POST", body: data }),
+    async (data: any) => {
+      try {
+        return await request("/transactions", { method: "POST", body: data });
+      } catch (err) {
+        console.error("Create transaction error:", err);
+        throw err;
+      }
+    },
     [request]
   );
 
   const updateTransaction = useCallback(
-    (id: string, data: any) =>
-      request(`/transactions/${id}`, { method: "PUT", body: data }),
+    async (id: string, data: any) => {
+      try {
+        return await request(`/transactions/${id}`, { method: "PUT", body: data });
+      } catch (err) {
+        console.error("Update transaction error:", err);
+        throw err;
+      }
+    },
     [request]
   );
 
   const deleteTransaction = useCallback(
-    (id: string) => request(`/transactions/${id}`, { method: "DELETE" }),
+    async (id: string) => {
+      try {
+        return await request(`/transactions/${id}`, { method: "DELETE" });
+      } catch (err) {
+        console.error("Delete transaction error:", err);
+        throw err;
+      }
+    },
     [request]
   );
 
   // ============ DASHBOARD ============
 
   const getDashboardMetrics = useCallback(
-    (startDate: string, endDate: string) =>
-      request(`/dashboard/metrics?startDate=${startDate}&endDate=${endDate}`),
+    async (startDate: string, endDate: string) => {
+      try {
+        return await request(`/dashboard/metrics?startDate=${startDate}&endDate=${endDate}`);
+      } catch (err) {
+        console.error("Get dashboard metrics error:", err);
+        return null;
+      }
+    },
     [request]
   );
 
   const getMonthlyData = useCallback(
-    (startDate: string, endDate: string) =>
-      request(`/dashboard/monthly?startDate=${startDate}&endDate=${endDate}`),
+    async (startDate: string, endDate: string) => {
+      try {
+        return await request(`/dashboard/monthly?startDate=${startDate}&endDate=${endDate}`);
+      } catch (err) {
+        console.error("Get monthly data error:", err);
+        return [];
+      }
+    },
     [request]
   );
 
   const getCategoryData = useCallback(
-    (startDate: string, endDate: string, type?: string) => {
-      const params = new URLSearchParams();
-      params.append("startDate", startDate);
-      params.append("endDate", endDate);
-      if (type) params.append("type", type);
-      return request(`/dashboard/by-category?${params.toString()}`);
+    async (startDate: string, endDate: string, type?: string) => {
+      try {
+        const params = new URLSearchParams();
+        params.append("startDate", startDate);
+        params.append("endDate", endDate);
+        if (type) params.append("type", type);
+        return await request(`/dashboard/by-category?${params.toString()}`);
+      } catch (err) {
+        console.error("Get category data error:", err);
+        return [];
+      }
     },
     [request]
   );

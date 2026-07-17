@@ -1,6 +1,18 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { useFinanceApi } from "@/hooks/useFinanceApi";
 
+// Suppress console errors for missing auth session on initial load
+const originalError = console.error;
+const suppressedErrors = ["Auth session missing"];
+if (typeof window !== "undefined") {
+  console.error = function (...args: any[]) {
+    const message = args[0]?.toString?.() || "";
+    if (!suppressedErrors.some((err) => message.includes(err))) {
+      originalError.apply(console, args);
+    }
+  };
+}
+
 interface User {
   id: string;
   email: string;
@@ -36,10 +48,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (result?.success && result?.data) {
           setUser(result.data);
         } else {
+          // No active session - user needs to login
           setUser(null);
         }
-      } catch (err) {
-        console.error("Auth check failed:", err);
+      } catch (err: any) {
+        // Auth session missing is expected on first load
+        console.debug("Auth check:", err.message);
         setUser(null);
       } finally {
         setLoading(false);
@@ -47,7 +61,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     checkAuth();
-  }, []);
+  }, [api]);
 
   const signin = useCallback(
     async (email: string, password: string): Promise<boolean> => {
@@ -63,6 +77,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (result?.data?.user) {
           setUser(result.data.user);
+          setError(null);
           return true;
         }
 
@@ -92,6 +107,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (result?.data?.user) {
           setUser(result.data.user);
+          setError(null);
           return true;
         }
 
@@ -110,11 +126,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signout = useCallback(async () => {
     try {
       setError(null);
+      setLoading(true);
       await api.signout();
       setUser(null);
     } catch (err: any) {
       console.error("Sign out failed:", err);
       setUser(null);
+    } finally {
+      setLoading(false);
     }
   }, [api]);
 
