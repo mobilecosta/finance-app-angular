@@ -29,8 +29,9 @@
 ## Frontend - Páginas
 - [x] Dashboard com cards de resumo (saldo, receitas, despesas)
 - [x] Gráficos no dashboard (linha, barra, pizza)
-- [ ] Página de transações (listagem, filtros, busca)
-- [ ] Modal/formulário de nova transação
+- [x] Página de transações (listagem, filtros, busca)
+- [x] Modal/formulário de nova transação
+- [x] Filtros por data e categoria na página de transações
 - [ ] Página de categorias (CRUD)
 - [ ] Página de contas (CRUD)
 - [ ] Página de fluxo de caixa mensal
